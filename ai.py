@@ -1,0 +1,437 @@
+import requests
+
+from config import (
+    OPENROUTER_API_KEY,
+    OPENROUTER_URL,
+    MODEL,
+    FALLBACK_MODELS,
+    REQUEST_TIMEOUT,
+)
+
+from personality import SYSTEM_PROMPT
+
+from conversation_engine import quick_reply
+
+from language import (
+    detect_language,
+)
+
+from formatter import format_reply
+
+from memory import get_history
+
+from profile import get_profile
+
+from time_engine import (
+    get_current_time,
+    get_current_date,
+    get_current_day,
+)
+
+
+# ============================
+# Intent Keywords
+# ============================
+
+TIME_KEYWORDS = [
+    "time",
+    "samay",
+    "kitna baje",
+    "time kya",
+    "what time",
+]
+
+DATE_KEYWORDS = [
+    "date",
+    "today date",
+    "aaj ki date",
+]
+
+DAY_KEYWORDS = [
+    "day",
+    "today",
+    "kaun sa din",
+]
+
+
+
+# ============================
+# Helper
+# ============================
+
+def contains(message, keywords):
+
+    message = message.lower()
+
+    return any(
+        keyword in message
+        for keyword in keywords
+    )
+
+
+# ============================
+# Memory Reply
+# ============================
+
+def profile_reply(message, profile):
+
+    text = message.lower().strip()
+
+    # -------------------------
+    # Name
+    # -------------------------
+
+    if any(q in text for q in [
+        "mera naam kya hai",
+        "my name",
+        "what is my name"
+    ]):
+
+        if profile.get("name"):
+            return f"Tumhara naam {profile['name']} hai 😊🌸"
+
+        return (
+            "Abhi mujhe tumhara naam yaad nahi hai 😊\n"
+            "Ek baar bol do: 'Mera naam Aditya hai.' 🌸"
+        )
+
+    # -------------------------
+    # Favourite Anime
+    # -------------------------
+
+    if any(q in text for q in [
+        "mera favourite anime",
+        "mera favorite anime",
+        "my favourite anime",
+        "my favorite anime",
+        "favourite anime kya hai",
+        "favorite anime kya hai"
+    ]):
+
+        if profile.get("favourite_anime"):
+            return (
+                f"Tumhara favourite anime "
+                f"{profile['favourite_anime']} hai 🌸"
+            )
+
+        return "Abhi mujhe tumhara favourite anime yaad nahi hai 😊"
+
+    # -------------------------
+    # Goal
+    # -------------------------
+
+    if any(q in text for q in [
+        "mera goal",
+        "my goal",
+        "goal kya hai"
+    ]):
+
+        if profile.get("goal"):
+            return f"Tumhara goal {profile['goal']} hai 🚀"
+
+        return "Abhi tumne mujhe apna goal nahi bataya 😊"
+
+    # -------------------------
+    # Favourite Color
+    # -------------------------
+
+    if any(q in text for q in [
+        "mera favourite color",
+        "mera favorite color",
+        "my favourite color",
+        "my favorite color"
+    ]):
+
+        if profile.get("favourite_color"):
+            return (
+                f"Tumhara favourite color "
+                f"{profile['favourite_color']} hai 🎨"
+            )
+
+        return "Abhi mujhe tumhara favourite color yaad nahi hai 😊"
+
+    return None
+
+# ============================
+# OpenRouter API
+# ============================
+
+def call_openrouter(messages):
+
+    headers = {
+        "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+        "Content-Type": "application/json",
+    }
+
+    models = [MODEL] + FALLBACK_MODELS
+
+    last_error = None
+
+    for model in models:
+
+        payload = {
+            "model": model,
+            "messages": messages,
+            "temperature": 0.7,
+            "max_tokens": 500,
+        }
+
+        try:
+
+            response = requests.post(
+                OPENROUTER_URL,
+                headers=headers,
+                json=payload,
+                timeout=REQUEST_TIMEOUT,
+            )
+
+            if response.status_code == 429:
+                last_error = "rate_limit"
+                continue
+
+            response.raise_for_status()
+
+            data = response.json()
+
+            if "choices" not in data:
+                continue
+
+            return (
+                data["choices"][0]
+                ["message"]
+                ["content"]
+                .strip()
+            )
+
+        except requests.exceptions.Timeout:
+            last_error = "timeout"
+
+        except requests.exceptions.RequestException:
+            last_error = "network"
+
+    if last_error == "rate_limit":
+        return (
+            "🌸 Main abhi thodi busy hoon 😅 "
+            "Free AI server par load zyada hai. "
+            "20–30 seconds baad phir try karo."
+        )
+
+    if last_error == "timeout":
+        return (
+            "🌸 Reply aane me thoda time lag gaya. "
+            "Ek baar phir try karo."
+        )
+
+    return (
+        "🌸 Mujhe network se connect hone me problem aa rahi hai."
+    )
+
+# ============================
+# Build Messages
+# ============================
+
+def build_messages(user_id, message):
+
+    history = get_history(user_id)
+
+    profile = get_profile(user_id)
+
+    language = detect_language(message)
+
+    system_prompt = SYSTEM_PROMPT
+
+    # -------------------------
+    # Strong Language Lock
+    # -------------------------
+
+    if language == "hinglish":
+
+        system_prompt += """
+
+IMPORTANT LANGUAGE RULES:
+
+The user is speaking Hinglish.
+
+Reply ONLY in Hinglish.
+
+Use English letters only.
+
+Never use Hindi script.
+
+Never suddenly switch to English.
+
+Keep replies natural and friendly.
+
+"""
+
+    else:
+
+        system_prompt += """
+
+IMPORTANT LANGUAGE RULES:
+
+The user is speaking English.
+
+Reply ONLY in English.
+
+Never switch to Hinglish unless the user switches first.
+
+"""
+
+    # -------------------------
+    # User Memory
+    # -------------------------
+
+    if profile:
+
+        profile_text = []
+
+        if profile.get("name"):
+            profile_text.append(
+                f"User name: {profile['name']}"
+            )
+
+        if profile.get("goal"):
+            profile_text.append(
+                f"User goal: {profile['goal']}"
+            )
+
+        if profile.get("favourite_anime"):
+            profile_text.append(
+                f"Favourite anime: {profile['favourite_anime']}"
+            )
+
+        if profile.get("favourite_color"):
+            profile_text.append(
+                f"Favourite color: {profile['favourite_color']}"
+            )
+
+        if profile_text:
+
+            system_prompt += (
+                "\n\nRemember these facts about the user:\n"
+                + "\n".join(profile_text)
+            )
+
+    messages = [
+
+        {
+            "role": "system",
+            "content": system_prompt,
+        }
+
+    ]
+
+    messages.extend(history)
+
+    messages.append(
+
+        {
+            "role": "user",
+            "content": message,
+        }
+
+    )
+
+    return messages
+
+
+# ============================
+# Smart Routing
+# ============================
+
+def smart_reply(user_id, message):
+
+    text = message.lower()
+
+    # -------------------------
+      # Creator Identity
+    # -------------------------
+
+    creator_questions = [
+
+    "kisne banaya",
+    "tumhe kisne banaya",
+    "who made you",
+    "who created you",
+    "creator",
+    "developer",
+    "developer kaun hai",
+    "tumhare developer",
+    "who is your developer",
+
+]
+
+    if any(word in text for word in creator_questions):
+
+     return (
+        "Hehe 😊🌸\n\n"
+        "Mujhe Aditya ne banaya hai.\n"
+        "Main unka AI companion project hoon aur woh mujhe roz aur smart bana rahe hain. 💙"
+         )
+
+    # Quick Conversation
+    reply = quick_reply(message)
+
+    if reply:
+        return reply
+
+    # Time
+    if contains(text, TIME_KEYWORDS):
+        return f"Abhi India me {get_current_time()} ho raha hai. ⏰"
+
+    # Date
+    if contains(text, DATE_KEYWORDS):
+        return f"Aaj ki date {get_current_date()} hai 📅"
+
+    # Day
+    if contains(text, DAY_KEYWORDS):
+        return f"Aaj {get_current_day()} hai 😊"
+
+    # Memory
+    profile = get_profile(user_id)
+
+    memory = profile_reply(
+        message,
+        profile,
+    )
+
+    if memory:
+        return memory
+
+    return None
+
+# ============================
+# Main AI Function
+# ============================
+
+def ask_ai(user_id, message):
+
+    # Remove extra spaces
+    message = " ".join(message.strip().split())
+
+    # Smart replies (time, memory, greetings, etc.)
+    reply = smart_reply(user_id, message)
+
+    if reply:
+        return reply
+
+    # Build AI context
+    messages = build_messages(
+        user_id=user_id,
+        message=message,
+    )
+
+    # Get AI response
+    reply = call_openrouter(messages)
+
+    if not reply:
+        return (
+            "🌸 Oops... mujhe reply generate karne me thodi problem hui 😅\n"
+            "Please ek baar phir try karo."
+        )
+
+    # Format final reply
+    reply = format_reply(reply)
+
+    return reply.strip()

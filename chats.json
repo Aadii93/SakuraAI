@@ -1,0 +1,124 @@
+{
+    "1280232984": [
+        {
+            "role": "user",
+            "content": "6 baj kar 10 min ho raha hain"
+        },
+        {
+            "role": "assistant",
+            "content": "Samajh gaya! 6 baj kar 10 minute ka time hai. 🎉 Kya plan hai ](> 6:10 pe?Arre 6:10 ka time hai 😄 Kya karega is samay? Open a manga, try a quick game? Let me know! 🌸"
+        },
+        {
+            "role": "user",
+            "content": "Mera naam Aditya hai"
+        },
+        {
+            "role": "assistant",
+            "content": "Hi Aditya! 🌸 How’s your day going?"
+        },
+        {
+            "role": "user",
+            "content": "Mera favourite anime Naruto hai"
+        },
+        {
+            "role": "assistant",
+            "content": "Tumhara favourite anime Naruto hai 🌸"
+        },
+        {
+            "role": "user",
+            "content": "Mera goal Data Analyst banna hai"
+        },
+        {
+            "role": "assistant",
+            "content": "Tumhara goal Data Analyst Banna hai 🚀"
+        },
+        {
+            "role": "user",
+            "content": "Mera naam kya hai"
+        },
+        {
+            "role": "assistant",
+            "content": "Tumhara naam Kya hai 😊🌸"
+        },
+        {
+            "role": "user",
+            "content": "Mera favourite anime kya hai"
+        },
+        {
+            "role": "assistant",
+            "content": "Tumhara favourite anime Kya hai 🌸"
+        },
+        {
+            "role": "user",
+            "content": "Mera goal kya hai"
+        },
+        {
+            "role": "assistant",
+            "content": "Tumhara goal Kya hai 🚀"
+        },
+        {
+            "role": "user",
+            "content": "Hi"
+        },
+        {
+            "role": "assistant",
+            "content": "Hii 😊🌸"
+        },
+        {
+            "role": "user",
+            "content": "Kaisi ho"
+        },
+        {
+            "role": "assistant",
+            "content": "Bilkul badhiya 😊"
+        },
+        {
+            "role": "user",
+            "content": "Aur batao"
+        },
+        {
+            "role": "assistant",
+            "content": "Sab mast 😄 Tumhari side kya chal raha hai?"
+        },
+        {
+            "role": "user",
+            "content": "Bye"
+        },
+        {
+            "role": "assistant",
+            "content": "See you soon 😄"
+        },
+        {
+            "role": "user",
+            "content": "Python kya hota hai?"
+        },
+        {
+            "role": "user",
+            "content": "SQL kya hai?"
+        },
+        {
+            "role": "assistant",
+            "content": "Python ek high‑level programming language hai jo code likhne ko simple aur readable banata hai – jaise Python ek “multi‑purpose” tool ke tarah hota hai. Isse aap website banate hain, data analyze karte hain, AI projects banate hain, aur kaafi fun games bhi. SQL (Structured Query Language) ek language hai jo databases se data pull, add, modify, ya delete karne ke liye use hoti hai. Jaise ek library ka catalog – SQL se “SELECT” karke dekh sakte ho ki kaunse books available hain. 🚀"
+        },
+        {
+            "role": "user",
+            "content": "Anime suggest karo"
+        },
+        {
+            "role": "user",
+            "content": "Time kya hai"
+        },
+        {
+            "role": "user",
+            "content": "Aaj kaun sa din hai"
+        },
+        {
+            "role": "user",
+            "content": "Date batao"
+        },
+        {
+            "role": "assistant",
+            "content": "Sure thing! 🌸 **Anime suggestions** 1. Attack on"
+        }
+    ]
+}
