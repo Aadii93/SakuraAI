@@ -7,6 +7,8 @@ from telegram.ext import (
     filters,
 )
 
+import asyncio
+import signal
 import traceback
 
 from config import BOT_TOKEN
@@ -137,7 +139,7 @@ async def chat(
             "Please ek baar phir try karo."
         )       
 
-def main():
+async def main():
 
     app = (
         Application
@@ -165,11 +167,42 @@ def main():
     print("🚀 Community AI Mode Enabled")
     print("=" * 50)
 
-    app.run_polling(
-        drop_pending_updates=True,
-        allowed_updates=Update.ALL_TYPES,
-    )
+    stop_event = asyncio.Event()
+
+    loop = asyncio.get_running_loop()
+
+    def _request_stop():
+        print("🌸 Shutdown signal received, stopping bot gracefully...")
+        stop_event.set()
+
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+            loop.add_signal_handler(sig, _request_stop)
+        except (NotImplementedError, AttributeError):
+            signal.signal(sig, lambda *_: _request_stop())
+
+    async with app:
+
+        await app.updater.start_polling(
+            drop_pending_updates=True,
+            allowed_updates=Update.ALL_TYPES,
+        )
+
+        await app.start()
+
+        try:
+            await stop_event.wait()
+
+        finally:
+            print("🌸 Stopping updater and application...")
+            await app.updater.stop()
+            await app.stop()
+
+    print("🌸 Sakura AI stopped cleanly")
 
 
 if __name__ == "__main__":
-    main()        
+    try:
+        asyncio.run(main())
+    except (KeyboardInterrupt, SystemExit):
+        pass
