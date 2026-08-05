@@ -183,8 +183,16 @@ def call_openrouter(messages):
                 headers=headers,
                 json=payload,
                 timeout=REQUEST_TIMEOUT,
-            )
 
+             )
+
+
+            print("=" * 60)
+            print("STATUS:", response.status_code)
+            print("BODY:")
+            print(response.text)
+            print("=" * 60)
+            
             if response.status_code == 429:
                 last_error = "rate_limit"
                 continue
