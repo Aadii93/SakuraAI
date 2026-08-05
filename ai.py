@@ -175,7 +175,7 @@ def call_openrouter(messages):
             "temperature": 0.7,
             "max_tokens": 500,
         }
-
+        response = None
         try:
 
             response = requests.post(
@@ -206,9 +206,22 @@ def call_openrouter(messages):
         except requests.exceptions.Timeout:
             last_error = "timeout"
 
-        except requests.exceptions.RequestException:
-            last_error = "network"
+        except requests.exceptions.RequestException as e:
 
+         print("=" * 60)
+         print("OPENROUTER REQUEST ERROR")
+         print(e)
+
+    if response is not None:
+        try:
+            print(response.status_code)
+            print(response.text)
+        except Exception:
+            pass
+
+    print("=" * 60)
+
+    last_error = "network"
     if last_error == "rate_limit":
         return (
             "🌸 Main abhi thodi busy hoon 😅 "
