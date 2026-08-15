@@ -158,95 +158,73 @@ def profile_reply(message, profile):
 
 def call_openrouter(messages):
 
+    if not OPENROUTER_API_KEY:
+        print("OPENROUTER_API_KEY is missing")
+        return "🌸 OpenRouter API key configured nahi hai."
+
     headers = {
         "Authorization": f"Bearer {OPENROUTER_API_KEY}",
         "Content-Type": "application/json",
     }
 
-    models = [MODEL] + FALLBACK_MODELS
+    payload = {
+        "model": MODEL,
+        "messages": messages,
+        "temperature": 0.7,
+        "max_tokens": 500,
+    }
 
-    last_error = None
+    try:
 
-    for model in models:
+        response = requests.post(
+            OPENROUTER_URL,
+            headers=headers,
+            json=payload,
+            timeout=REQUEST_TIMEOUT,
+        )
 
-        payload = {
-            "model": model,
-            "messages": messages,
-            "temperature": 0.7,
-            "max_tokens": 500,
-        }
-        response = None
+        print("OPENROUTER STATUS:", response.status_code)
+        print("OPENROUTER RESPONSE:", response.text)
+
+        response.raise_for_status()
+
+        data = response.json()
+
+        choices = data.get("choices")
+
+        if not choices:
+            print("OpenRouter returned no choices.")
+            return "🌸 AI se valid response nahi mila."
+
+        content = choices[0].get("message", {}).get("content")
+
+        if not content:
+            print("OpenRouter returned empty content.")
+            return "🌸 AI ne empty response diya."
+
+        return content.strip()
+
+    except requests.exceptions.Timeout:
+
+        print("OPENROUTER TIMEOUT")
+
+        return (
+            "🌸 AI server se response aane me zyada time lag gaya 😅"
+        )
+
+    except requests.exceptions.RequestException as e:
+
+        print("OPENROUTER REQUEST ERROR:", e)
+
         try:
-
-            response = requests.post(
-                OPENROUTER_URL,
-                headers=headers,
-                json=payload,
-                timeout=REQUEST_TIMEOUT,
-
-             )
-
-
-            print("=" * 60)
             print("STATUS:", response.status_code)
-            print("BODY:")
-            print(response.text)
-            print("=" * 60)
-            
-            if response.status_code == 429:
-                last_error = "rate_limit"
-                continue
-
-            response.raise_for_status()
-
-            data = response.json()
-
-            if "choices" not in data:
-                continue
-
-            return (
-                data["choices"][0]
-                ["message"]
-                ["content"]
-                .strip()
-            )
-
-        except requests.exceptions.Timeout:
-            last_error = "timeout"
-
-        except requests.exceptions.RequestException as e:
-
-         print("=" * 60)
-         print("OPENROUTER REQUEST ERROR")
-         print(e)
-
-    if response is not None:
-        try:
-            print(response.status_code)
-            print(response.text)
+            print("BODY:", response.text)
         except Exception:
             pass
 
-    print("=" * 60)
-
-    last_error = "network"
-    if last_error == "rate_limit":
         return (
-            "🌸 Main abhi thodi busy hoon 😅 "
-            "Free AI server par load zyada hai. "
-            "20–30 seconds baad phir try karo."
+            "🌸 Abhi AI server se connection nahi ho pa raha 😅"
         )
-
-    if last_error == "timeout":
-        return (
-            "🌸 Reply aane me thoda time lag gaya. "
-            "Ek baar phir try karo."
-        )
-
-    return (
-        "🌸 Mujhe network se connect hone me problem aa rahi hai."
-    )
-
 # ============================
 # Build Messages
 # ============================
