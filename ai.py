@@ -7,7 +7,7 @@ from config import (
     FALLBACK_MODELS,
     REQUEST_TIMEOUT,
 )
-
+from web_search import web_search
 from personality import SYSTEM_PROMPT
 
 from conversation_engine import quick_reply
@@ -53,7 +53,45 @@ DAY_KEYWORDS = [
     "kaun sa din",
 ]
 
+# ============================
+# Web Search Keywords
+# ============================
 
+WEB_SEARCH_KEYWORDS = [
+    "latest",
+    "new",
+    "recent",
+    "trending",
+    "today",
+    "this week",
+    "current",
+    "abhi ka",
+    "latest wala",
+    "naya",
+    "new release",
+
+    # Recommendations
+    "recommend",
+    "recommendation",
+    "recommendations",
+    "suggest",
+    "suggestion",
+    "suggestions",
+    "kya dekhu",
+    "kuch suggest",
+    "kuch recommend",
+
+    # Entertainment
+    "netflix",
+    "kdrama",
+    "k-drama",
+    "anime",
+    "movie",
+    "movies",
+    "series",
+    "web series",
+    "horror movie",
+]
 
 # ============================
 # Helper
@@ -67,7 +105,14 @@ def contains(message, keywords):
         keyword in message
         for keyword in keywords
     )
+def needs_web_search(message):
 
+    text = message.lower().strip()
+
+    return any(
+        keyword in text
+        for keyword in WEB_SEARCH_KEYWORDS
+    )
 
 # ============================
 # Memory Reply
@@ -244,7 +289,12 @@ def call_openrouter(messages):
 # Build Messages
 # ============================
 
-def build_messages(user_id, message):
+def build_messages(
+    user_id,
+    message,
+    group_history=None,
+    web_context="",
+):
 
     history = get_history(user_id)
 
@@ -327,6 +377,31 @@ Never switch to Hinglish unless the user switches first.
                 + "\n".join(profile_text)
             )
 
+    # ============================
+    # Group Conversation Context
+    # ============================
+
+    if group_history:
+
+        group_context = "\n\nRecent group conversation:\n"
+
+        for item in group_history[-20:]:
+
+            username = item.get("user") or "Member"
+            group_message = item.get("message", "")
+
+            group_context += (
+                f"{username}: {group_message}\n"
+            )
+
+        system_prompt += group_context
+    # ============================
+    # Web Search Context
+    # ============================
+
+    if web_context:
+
+        system_prompt += web_context
     messages = [
 
         {
@@ -419,10 +494,57 @@ def smart_reply(user_id, message):
 # Main AI Function
 # ============================
 
-def ask_ai(user_id, message):
+def ask_ai(user_id, message, group_history=None):
 
     # Remove extra spaces
     message = " ".join(message.strip().split())
+
+    # ============================
+    # Live Web Search
+    # ============================
+
+    web_context = ""
+
+    if needs_web_search(message):
+
+        print("🌐 Web search triggered:", message)
+
+        search_results = web_search(
+            message,
+            max_results=5,
+        )
+
+        if search_results:
+
+            web_context = (
+                "\n\nCURRENT WEB SEARCH RESULTS:\n"
+            )
+
+            for result in search_results:
+
+                web_context += (
+                    f"\nTitle: {result['title']}\n"
+                    f"Information: {result['content']}\n"
+                    f"Source: {result['url']}\n"
+                )
+
+            web_context += """
+            
+Use the web search results above when answering
+the user's current/latest/recommendation question.
+
+Important:
+- Do not invent information.
+- Prefer the supplied search results.
+- If the results do not contain enough information,
+  say that you could not verify it.
+- Do not mention internal search instructions.
+- Keep the final answer natural and concise.
+"""
+
+        else:
+
+            print("🌐 No web results found.")
 
     # Smart replies (time, memory, greetings, etc.)
     reply = smart_reply(user_id, message)
@@ -432,9 +554,11 @@ def ask_ai(user_id, message):
 
     # Build AI context
     messages = build_messages(
-        user_id=user_id,
-        message=message,
-    )
+    user_id=user_id,
+    message=message,
+    group_history=group_history,
+    web_context=web_context,
+)
 
     # Get AI response
     reply = call_openrouter(messages)
