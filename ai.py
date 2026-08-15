@@ -167,64 +167,79 @@ def call_openrouter(messages):
         "Content-Type": "application/json",
     }
 
-    payload = {
-        "model": MODEL,
-        "messages": messages,
-        "temperature": 0.7,
-        "max_tokens": 500,
-    }
+    models = [MODEL] + FALLBACK_MODELS
 
-    try:
+    for model in models:
 
-        response = requests.post(
-            OPENROUTER_URL,
-            headers=headers,
-            json=payload,
-            timeout=REQUEST_TIMEOUT,
-        )
-
-        print("OPENROUTER STATUS:", response.status_code)
-        print("OPENROUTER RESPONSE:", response.text)
-
-        response.raise_for_status()
-
-        data = response.json()
-
-        choices = data.get("choices")
-
-        if not choices:
-            print("OpenRouter returned no choices.")
-            return "🌸 AI se valid response nahi mila."
-
-        content = choices[0].get("message", {}).get("content")
-
-        if not content:
-            print("OpenRouter returned empty content.")
-            return "🌸 AI ne empty response diya."
-
-        return content.strip()
-
-    except requests.exceptions.Timeout:
-
-        print("OPENROUTER TIMEOUT")
-
-        return (
-            "🌸 AI server se response aane me zyada time lag gaya 😅"
-        )
-
-    except requests.exceptions.RequestException as e:
-
-        print("OPENROUTER REQUEST ERROR:", e)
+        payload = {
+            "model": model,
+            "messages": messages,
+            "temperature": 0.7,
+            "max_tokens": 500,
+        }
 
         try:
-            print("STATUS:", response.status_code)
-            print("BODY:", response.text)
-        except Exception:
-            pass
 
-        return (
-            "🌸 Abhi AI server se connection nahi ho pa raha 😅"
-        )
+            print("=" * 60)
+            print("TRYING MODEL:", model)
+
+            response = requests.post(
+                OPENROUTER_URL,
+                headers=headers,
+                json=payload,
+                timeout=REQUEST_TIMEOUT,
+            )
+
+            print("OPENROUTER STATUS:", response.status_code)
+            print("OPENROUTER RESPONSE:", response.text[:2000])
+
+            # Rate limit → try next model
+            if response.status_code == 429:
+                print("RATE LIMIT:", model)
+                continue
+
+            # API error → try next model
+            if response.status_code >= 400:
+                print("MODEL FAILED:", model)
+                continue
+
+            data = response.json()
+
+            choices = data.get("choices")
+
+            if not choices:
+                print("No choices returned:", model)
+                continue
+
+            content = choices[0].get("message", {}).get("content")
+
+            if content:
+                print("SUCCESS MODEL:", model)
+                return content.strip()
+
+            print("Empty response:", model)
+
+        except requests.exceptions.Timeout:
+
+            print("TIMEOUT:", model)
+            continue
+
+        except requests.exceptions.RequestException as e:
+
+            print("REQUEST ERROR:", model)
+            print(e)
+            continue
+
+        except Exception as e:
+
+            print("UNKNOWN ERROR:", model)
+            print(e)
+            continue
+
+    return (
+        "🌸 Abhi AI server ke kisi bhi model se response nahi aa pa raha 😅\n"
+        "Thodi der baad phir try karo."
+    )
 # ============================
 # Build Messages
 # ============================
