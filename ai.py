@@ -204,7 +204,7 @@ def profile_reply(message, profile):
 def call_openrouter(messages):
 
     if not OPENROUTER_API_KEY:
-        print("OPENROUTER_API_KEY is missing")
+        print("ERROR: OPENROUTER_API_KEY is missing")
         return "🌸 OpenRouter API key configured nahi hai."
 
     headers = {
@@ -236,11 +236,18 @@ def call_openrouter(messages):
             )
 
             print("OPENROUTER STATUS:", response.status_code)
-            print("OPENROUTER RESPONSE:", response.text[:2000])
+            
+            if response.status_code != 200:
+                print("OPENROUTER ERROR:", response.text[:500])
 
             # Rate limit → try next model
             if response.status_code == 429:
                 print("RATE LIMIT:", model)
+                continue
+
+            # Auth error → try next model
+            if response.status_code == 401:
+                print("UNAUTHORIZED - Check OPENROUTER_API_KEY:", model)
                 continue
 
             # API error → try next model
@@ -434,7 +441,7 @@ def smart_reply(user_id, message):
     text = message.lower()
 
     # -------------------------
-      # Creator Identity
+    # Creator Identity
     # -------------------------
 
     creator_questions = [
@@ -453,11 +460,11 @@ def smart_reply(user_id, message):
 
     if any(word in text for word in creator_questions):
 
-     return (
-        "Hehe 😊🌸\n\n"
-        "Mujhe Aditya ne banaya hai.\n"
-        "Main unka AI companion project hoon aur woh mujhe roz aur smart bana rahe hain. 💙"
-         )
+        return (
+            "Hehe 😊🌸\n\n"
+            "Mujhe Aditya ne banaya hai.\n"
+            "Main unka AI companion project hoon aur woh mujhe roz aur smart bana rahe hain. 💙"
+        )
 
     # Quick Conversation
     reply = quick_reply(message)
@@ -573,3 +580,4 @@ Important:
     reply = format_reply(reply)
 
     return reply.strip()
+
