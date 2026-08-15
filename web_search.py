@@ -10,7 +10,11 @@ TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
 TAVILY_URL = "https://api.tavily.com/search"
 
 
-def web_search(query: str, max_results: int = 5):
+def web_search(
+    query: str,
+    max_results: int = 5,
+    topic: str = "general",
+):
 
     if not TAVILY_API_KEY:
         print("TAVILY_API_KEY is missing")
@@ -19,10 +23,11 @@ def web_search(query: str, max_results: int = 5):
     payload = {
         "api_key": TAVILY_API_KEY,
         "query": query,
-        "search_depth": "basic",
-        "topic": "general",
+        "search_depth": "advanced",
+        "topic": topic,
         "max_results": max_results,
         "include_answer": False,
+        "include_raw_content": False,
     }
 
     try:
@@ -30,13 +35,16 @@ def web_search(query: str, max_results: int = 5):
         response = requests.post(
             TAVILY_URL,
             json=payload,
-            timeout=15,
+            timeout=20,
         )
 
         print("TAVILY STATUS:", response.status_code)
 
         if response.status_code != 200:
-            print("TAVILY RESPONSE:", response.text[:1000])
+            print(
+                "TAVILY RESPONSE:",
+                response.text[:1000],
+            )
             return []
 
         data = response.json()
