@@ -1,3 +1,5 @@
+from turtle import update
+
 from telegram import Update
 from telegram.constants import ChatAction
 from telegram.ext import (
@@ -28,12 +30,104 @@ from decision_engine import should_reply
 
 from conversation_tracker import (
     add_group_message,
+    get_group_history,
 )
 
 from group_engine import (
     is_group,
 )
 
+def should_sakura_reply_in_group(message, group_history):
+    """
+    Decide whether Sakura should reply to a group message.
+    """
+
+    text = message.strip().lower()
+
+    if not text:
+        return False
+
+    # Directly talking to Sakura
+    direct_keywords = [
+        "sakura",
+        "sakura ai",
+        "hey sakura",
+        "hii sakura",
+        "hi sakura",
+    ]
+
+    if any(keyword in text for keyword in direct_keywords):
+        return True
+
+    # Questions should get higher priority
+    question_words = [
+        "kya",
+        "kaise",
+        "kyu",
+        "kyun",
+        "kaun",
+        "kab",
+        "kahan",
+        "batao",
+        "suggest",
+        "recommend",
+        "recommendation",
+        "idea",
+        "joke",
+        "movie",
+        "anime",
+        "kdrama",
+        "horror",
+    ]
+
+    if "?" in text:
+        return True
+
+    if any(word in text for word in question_words):
+        return True
+
+    # Very short / reaction messages
+    ignored = {
+        "ok",
+        "okay",
+        "okk",
+        "hmm",
+        "hm",
+        "haan",
+        "han",
+        "acha",
+        "accha",
+        "nice",
+        "thanks",
+        "thank you",
+        "👍",
+        "👌",
+        "😂",
+        "🤣",
+        "❤️",
+        "❤",
+    }
+
+    if text in ignored:
+        return False
+
+    # Don't automatically answer every ordinary message.
+    # For now, let meaningful messages through only when
+    # there is recent Sakura-related conversation.
+    if group_history:
+
+        recent_text = " ".join(
+            item.get("message", "").lower()
+            for item in group_history[-5:]
+        )
+
+        if any(
+            keyword in recent_text
+            for keyword in direct_keywords
+        ):
+            return True
+
+    return False
 
 async def chat(
     update: Update,
@@ -57,8 +151,16 @@ async def chat(
         update.message.text.strip().split()
     )
 
-    # Ignore meaningless messages
-    if not should_reply(message):
+    # ============================
+    # Reply Decision
+    # ============================
+
+    group_mode = is_group(update)
+
+    if not group_mode:
+
+    # Private chat
+     if not should_reply(message):
         return
 
     # Create user
@@ -77,13 +179,27 @@ async def chat(
     )
 
     # Track group conversation
-    if is_group(update):
+    group_history = None
 
-        add_group_message(
-            chat_id=update.effective_chat.id,
-            username=first_name,
-            message=message,
-        )
+    if group_mode:
+
+     add_group_message(
+        chat_id=update.effective_chat.id,
+        username=first_name,
+        message=message,
+    )
+
+    group_history = get_group_history(
+        update.effective_chat.id
+    )
+
+    if group_mode:
+
+     if not should_sakura_reply_in_group(
+        message,
+        group_history,
+    ):
+        return
 
     # Extract profile
     profile_data = extract_profile(message)
@@ -106,9 +222,10 @@ async def chat(
 
         # Generate AI reply
         reply = ask_ai(
-            user_id=user_id,
-            message=message,
-        )
+    user_id=user_id,
+    message=message,
+    group_history=group_history,
+)
 
         # Safety check
         if not reply:
