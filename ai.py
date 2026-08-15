@@ -137,12 +137,11 @@ def needs_web_search(message):
 def build_search_query(message):
 
     text = message.strip()
-
     lower = text.lower()
 
-    # --------------------------------------------------------
-    # K-Drama
-    # --------------------------------------------------------
+    # ========================================================
+    # K-DRAMA
+    # ========================================================
 
     if any(word in lower for word in [
         "kdrama",
@@ -152,41 +151,46 @@ def build_search_query(message):
     ]):
 
         return (
-            "latest newly released Korean dramas in 2026 "
-            "current release dates August 2026 "
-            "official or reliable sources "
-            f"recommendations: {text}"
+            "latest Korean dramas released or currently airing "
+            "in August 2026 "
+            "2026 K-drama release dates "
+            "upcoming and newly released Korean dramas "
+            "official or reliable entertainment sources "
+            f"user request: {text}"
         )
 
-    # --------------------------------------------------------
-    # Anime
-    # --------------------------------------------------------
+    # ========================================================
+    # ANIME
+    # ========================================================
 
     if "anime" in lower:
 
         return (
-            "latest newly released anime in 2026 "
-            "current release dates August 2026 "
-            "official or reliable sources "
-            f"recommendations: {text}"
+            "latest anime released or currently airing "
+            "in August 2026 "
+            "2026 anime release dates "
+            "new anime series and movies "
+            "official or reliable anime sources "
+            f"user request: {text}"
         )
 
-    # --------------------------------------------------------
-    # Netflix
-    # --------------------------------------------------------
+    # ========================================================
+    # NETFLIX
+    # ========================================================
 
     if "netflix" in lower:
 
         return (
-            "latest Netflix movies and series released in 2026 "
-            "August 2026 current releases "
-            "official Netflix or reliable sources "
-            f"recommendations: {text}"
+            "latest Netflix movies and TV shows "
+            "released or currently available in August 2026 "
+            "Netflix August 2026 releases "
+            "official Netflix or reliable entertainment sources "
+            f"user request: {text}"
         )
 
-    # --------------------------------------------------------
-    # Movies
-    # --------------------------------------------------------
+    # ========================================================
+    # MOVIES
+    # ========================================================
 
     if any(word in lower for word in [
         "movie",
@@ -196,21 +200,72 @@ def build_search_query(message):
     ]):
 
         return (
-            "latest movies released in 2026 "
-            "current August 2026 releases "
-            "official or reliable sources "
-            f"recommendations: {text}"
+            "latest movies released in August 2026 "
+            "new movies currently in theaters or streaming "
+            "2026 movie releases "
+            "reliable entertainment sources "
+            f"user request: {text}"
         )
 
-    # --------------------------------------------------------
-    # General current information
-    # --------------------------------------------------------
+    # ========================================================
+    # HORROR
+    # ========================================================
+
+    if any(word in lower for word in [
+        "horror",
+        "scary",
+        "scariest",
+        "bhoot",
+        "ghost",
+    ]):
+
+        return (
+            "latest horror movies and horror series "
+            "released or streaming in August 2026 "
+            "Netflix horror recommendations "
+            "new horror releases 2026 "
+            "reliable entertainment sources "
+            f"user request: {text}"
+        )
+
+    # ========================================================
+    # GENERAL RECOMMENDATION
+    # ========================================================
+
+    if any(word in lower for word in [
+        "recommend",
+        "recommendation",
+        "recommendations",
+        "suggest",
+        "suggestion",
+        "suggestions",
+        "kya dekhu",
+        "kuch suggest",
+        "kuch recommend",
+        "latest recommendation",
+    ]):
+
+        return (
+            "latest entertainment recommendations "
+            "August 2026 "
+            "new movies, Netflix shows, K-dramas and anime "
+            "released or currently available in August 2026 "
+            "do not include books "
+            "verify actual release dates "
+            "reliable entertainment sources "
+            f"user request: {text}"
+        )
+
+    # ========================================================
+    # GENERAL CURRENT INFORMATION
+    # ========================================================
 
     return (
-        "latest current information August 2026 "
-        "verify dates and recent updates "
-        "reliable sources "
-        f"query: {text}"
+        "latest current entertainment information "
+        "August 2026 "
+        "verify actual dates "
+        "reliable entertainment sources "
+        f"user request: {text}"
     )
 
 
