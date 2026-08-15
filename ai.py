@@ -151,14 +151,14 @@ def build_search_query(message):
     ]):
 
         return (
-            "latest Korean dramas released or currently airing "
-            "in August 2026 "
-            "2026 K-drama release dates "
-            "upcoming and newly released Korean dramas "
-            "official or reliable entertainment sources "
-            f"user request: {text}"
-        )
-
+    "Korean dramas already released or currently airing "
+    "as of August 15 2026 "
+    "latest new K-dramas "
+    "August 2026 "
+    "actual release dates "
+    "reliable entertainment sources "
+    f"user request: {text}"
+)
     # ========================================================
     # ANIME
     # ========================================================
@@ -912,6 +912,58 @@ CURRENT WEB SEARCH RESULTS:
             web_context += """
 
 WEB SEARCH RULES:
+
+RECOMMENDATION RESPONSE STYLE:
+
+For recommendation requests, do NOT dump a long list.
+
+Normally recommend only 1 to 3 items.
+
+Keep each recommendation short and natural.
+
+Format:
+
+1. Title — Genre
+   One short reason why it is worth watching.
+
+2. Title — Genre
+   One short reason why it is worth watching.
+
+Do NOT use markdown tables.
+
+Do NOT write long paragraphs.
+
+Do NOT repeat the same title multiple times.
+
+If the user asks for "short", give only 1 to 3 very short recommendations.
+
+If the user says "latest recommendation" without specifying
+a category, do not automatically assume K-drama.
+
+Choose from movies, Netflix shows, K-dramas or anime based
+on the search results, or briefly ask which category they want.
+
+DATE ACCURACY:
+
+Today is August 15, 2026.
+
+A title with a release date AFTER August 15, 2026 is UPCOMING.
+
+Never call an upcoming title "released", "newest", or
+"currently available".
+
+A title released BEFORE August 15, 2026 may be described
+as already released.
+
+When recommending something as "latest", prefer titles
+that are already released or currently airing.
+
+Always use the actual release date when it is relevant.
+
+Never invent release dates.
+
+If search results conflict about a release date, do not
+pretend certainty. Say the date could not be verified.
 
 Use the supplied web search results
 for current/latest/recommendation questions.
